@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="I Miei Turni">
+<meta name="theme-color" content="#0f172a">
+<title>I Miei Turni</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+:root{--bg:#0f172a;--bg2:#1e293b;--bg3:#334155;--border:rgba(255,255,255,.09);--text:#f1f5f9;--muted:#94a3b8;--hint:#64748b;--accent:#6366f1;--r:14px;--rs:10px;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);height:100%;overflow:hidden;}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;}
+/* HEADER */
+.hdr{background:var(--bg);padding:52px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.hdr-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;}
+.hdr h1{font-size:24px;font-weight:600;letter-spacing:-.5px;line-height:1.1;}
+.hdr h1 em{color:var(--accent);font-style:normal;}
+.hdr-sub{font-size:13px;color:var(--muted);margin-top:2px;}
+.hdr-btns{display:flex;gap:8px;flex-shrink:0;}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex-shrink:0;}
+.bell-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#ef4444;border:2px solid var(--bg);display:none;}
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 24px;}
+.scroll::-webkit-scrollbar{display:none;}
+/* NAV */
+.nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;padding-bottom:env(safe-area-inset-bottom,0);}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0 8px;background:none;border:none;cursor:pointer;color:var(--hint);font-size:10px;font-family:var(--font);gap:3px;transition:color .15s;}
+.nb .ic{font-size:20px;line-height:1;}
+.nb.on{color:var(--accent);}
+/* VIEWS */
+.view{display:none;}
+.view.on{display:block;}
+/* TODAY CARD */
+.today-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);padding:18px;margin-bottom:14px;display:flex;align-items:flex-start;gap:14px;}
+.today-badge{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.today-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px;}
+.today-name{font-size:19px;font-weight:600;}
+.today-time{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:2px;}
+.today-next{font-size:12px;color:var(--hint);margin-top:8px;line-height:1.6;}
+/* SECTION TITLE */
+.stitle{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--hint);margin-bottom:10px;margin-top:20px;}
+.stitle:first-child{margin-top:0;}
+/* SHIFT ROW */
+.srow{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg2);border-radius:var(--rs);margin-bottom:7px;border:1px solid var(--border);animation:fi .2s ease both;}
+.srow-date{min-width:44px;}
+.srow-dow{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.srow-num{font-size:20px;font-weight:600;line-height:1.1;}
+.srow-num.tn{background:var(--accent);color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.pill{flex:1;display:flex;align-items:center;gap:7px;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:500;}
+.pill-icon{font-size:15px;}
+.pill-time{font-size:11px;font-family:var(--mono);margin-top:1px;opacity:.8;}
+.edit-btn{width:28px;height:28px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.edit-btn:hover{color:var(--text);}
+/* TURNO COLORS */
+.c1{background:#1a1040;color:#a78bfa;}  /* notte */
+.c2{background:#422006;color:#fbbf24;}  /* mattina */
+.c3{background:#1e1b4b;color:#818cf8;}  /* pomeriggio */
+.c4{background:#431407;color:#fb923c;}  /* sera */
+.cf{background:#14532d;color:#86efac;}  /* flessibile */
+.cr{background:#1c1917;color:#a8a29e;}  /* riposo */
+.cnl{background:#1e3a5f;color:#7dd3fc;} /* non lavoro */
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.on{opacity:1;pointer-events:all;}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;width:100%;max-width:430px;padding:20px 20px calc(env(safe-area-inset-bottom,0px)+20px);transform:translateY(100%);transition:transform .3s;}
+.modal-overlay.on .modal{transform:translateY(0);}
+.modal-title{font-size:17px;font-weight:600;margin-bottom:16px;text-align:center;}
+.modal-date{font-size:13px;color:var(--muted);text-align:center;margin-top:-10px;margin-bottom:16px;}
+.turno-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.turno-opt{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;transition:border-color .15s;}
+.turno-opt.sel{border-color:var(--accent);}
+.turno-opt .opt-ic{font-size:20px;}
+.turno-opt .opt-name{font-size:13px;font-weight:500;}
+.turno-opt .opt-time{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.modal-cancel{width:100%;padding:13px;border-radius:var(--rs);background:var(--bg3);border:none;color:var(--muted);font-family:var(--font);font-size:14px;cursor:pointer;}
+/* STATS */
+.stat-hero{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);padding:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;}
+.hero-h{font-size:40px;font-weight:600;letter-spacing:-2px;}
+.hero-h span{font-size:17px;color:var(--muted);font-weight:400;letter-spacing:0;}
+.hero-note{font-size:12px;color:var(--muted);margin-top:2px;}
+.hero-label{font-size:12px;color:var(--muted);margin-bottom:3px;}
+.ring-wrap{position:relative;width:68px;height:68px;}
+.ring-svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--bg3);stroke-width:6;}
+.ring-f{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .8s;}
+.ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px;}
+.sbox{background:var(--bg2);border-radius:var(--rs);border:1px solid var(--border);padding:13px;}
+.sbox-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+.sbox-v{font-size:26px;font-weight:600;letter-spacing:-1px;}
+.sbox-s{font-size:11px;color:var(--muted);margin-top:2px;}
+.bar-sec{background:var(--bg2);border-radius:var(--rs);border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+.bar-row2{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+.bar-row2:last-child{margin-bottom:0;}
+.bar-lbl{min-width:86px;font-size:12px;}
+.bar-name{color:var(--text);}
+.bar-cnt{color:var(--muted);font-size:11px;}
+.bar-track{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s;}
+/* SETTINGS */
+.set-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;margin-bottom:14px;}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);}
+.set-row:last-child{border-bottom:none;}
+.set-label{font-size:14px;}
+.set-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--bg3);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.tog.on{background:var(--accent);}
+.tog::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;}
+.tog.on::after{transform:translateX(18px);}
+.chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.chip{padding:10px 12px;border-radius:8px;text-align:center;background:var(--bg2);border:1px solid var(--border);font-size:13px;cursor:pointer;color:var(--muted);}
+.chip.on{background:rgba(99,102,241,.15);border-color:var(--accent);color:var(--accent);font-weight:500;}
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--bg3);border-radius:var(--r);padding:32px 16px;text-align:center;cursor:pointer;background:var(--bg2);transition:border-color .2s;margin-bottom:14px;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);}
+.upload-icon{font-size:40px;margin-bottom:10px;}
+.upload-title{font-size:16px;font-weight:500;margin-bottom:4px;}
+.upload-sub{font-size:13px;color:var(--muted);line-height:1.6;}
+.progress-wrap{display:none;margin-bottom:14px;}
+.progress-label{font-size:13px;color:var(--muted);margin-bottom:6px;}
+.progress-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--accent);width:0%;transition:width .3s;border-radius:2px;}
+.action-btn{width:100%;padding:13px;border-radius:var(--rs);background:var(--accent);color:#fff;font-family:var(--font);font-size:14px;font-weight:500;border:none;cursor:pointer;margin-bottom:8px;}
+.action-btn.outline{background:none;border:1px solid var(--border);color:var(--text);}
+.danger-btn{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3);}
+/* MONTH NAV */
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.mnav-btns{display:flex;gap:6px;}
+.mbtn{width:32px;height:32px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.mlabel{font-size:15px;font-weight:500;}
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:10px 20px;font-size:14px;white-space:nowrap;opacity:0;transition:all .3s;pointer-events:none;z-index:999;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+/* NOTIF LIST */
+.nitem{display:flex;align-items:flex-start;gap:11px;background:var(--bg2);border-radius:var(--rs);border:1px solid var(--border);padding:11px 13px;margin-bottom:7px;}
+.ndot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.ntext{font-size:14px;}
+.ntime{font-size:12px;color:var(--muted);margin-top:2px;}
+@keyframes fi{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-row">
+      <div>
+        <h1>I Miei <em>Turni</em></h1>
+        <div class="hdr-sub" id="hdr-sub">Caricamento...</div>
+      </div>
+      <div class="hdr-btns">
+        <button class="icon-btn" onclick="showView('settings')" title="Impostazioni">⚙️</button>
+        <button class="icon-btn" onclick="showView('notifiche')" title="Notifiche">🔔<div class="bell-dot" id="bell-dot"></div></button>
+      </div>
+    </div>
+  </div>
+  <div class="scroll" id="scroll">
+
+    <!-- OGGI -->
+    <div class="view on" id="view-oggi">
+      <div id="card"></div>
+      <div class="stitle">Prossimi 7 giorni</div>
+      <div id="week7"></div>
+    </div>
+
+    <!-- MESE -->
+    <div class="view" id="view-cal">
+      <div class="mnav">
+        <div class="mlabel" id="cal-lbl">—</div>
+        <div class="mnav-btns">
+          <button class="mbtn" onclick="chM(-1)">&#8249;</button>
+          <button class="mbtn" onclick="chM(0)">&#8635;</button>
+          <button class="mbtn" onclick="chM(1)">&#8250;</button>
+        </div>
+      </div>
+      <div id="cal-rows"></div>
+    </div>
+
+    <!-- STATISTICHE -->
+    <div class="view" id="view-stats">
+      <div class="stat-hero">
+        <div>
+          <div class="hero-label" id="sm">—</div>
+          <div class="hero-h"><span id="sh">0</span><span>h</span></div>
+          <div class="hero-note" id="sn"></div>
+        </div>
+        <div class="ring-wrap">
+          <svg class="ring-svg" width="68" height="68" viewBox="0 0 68 68">
+            <circle class="ring-bg" cx="34" cy="34" r="27"/>
+            <circle class="ring-f" id="rf" cx="34" cy="34" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"/>
+          </svg>
+          <div class="ring-pct" id="rp">0%</div>
+        </div>
+      </div>
+      <div class="stat-grid" id="sg"></div>
+      <div class="stitle">Distribuzione</div>
+      <div class="bar-sec" id="sb"></div>
+    </div>
+
+    <!-- NOTIFICHE -->
+    <div class="view" id="view-notifiche">
+      <div class="stitle">Permesso</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div><div class="set-label">Attiva notifiche</div><div class="set-sub">Promemoria prima del turno</div></div>
+          <button class="tog" id="tog" onclick="togN()"></button>
+        </div>
+      </div>
+      <div class="stitle">Anticipo promemoria</div>
+      <div class="chip-grid">
+        <div class="chip" data-v="30" onclick="pickC(this)">30 min prima</div>
+        <div class="chip on" data-v="60" onclick="pickC(this)">1 ora prima</div>
+        <div class="chip" data-v="120" onclick="pickC(this)">2 ore prima</div>
+        <div class="chip" data-v="720" onclick="pickC(this)">12 ore prima</div>
+      </div>
+      <div class="stitle">Prossimi turni</div>
+      <div id="nl"></div>
+      <button class="action-btn" id="rb" onclick="reqN()">Attiva notifiche</button>
+    </div>
+
+    <!-- IMPOSTAZIONI -->
+    <div class="view" id="view-settings">
+      <div class="stitle">Carica nuovo PDF</div>
+      <div class="upload-zone" id="uz" onclick="document.getElementById('fi').click()" ondragover="onDrag(event,true)" ondragleave="onDrag(event,false)" ondrop="onDrop(event)">
+        <div class="upload-icon">📋</div>
+        <div class="upload-title">Carica PDF turni</div>
+        <div class="upload-sub">Tocca per selezionare il file.<br>Il PDF viene letto automaticamente.</div>
+      </div>
+      <input type="file" id="fi" accept=".pdf,application/pdf" style="display:none" onchange="handleFile(this.files[0])">
+      <div class="progress-wrap" id="pw">
+        <div class="progress-label" id="pl">Lettura...</div>
+        <div class="progress-bar"><div class="progress-fill" id="pf"></div></div>
+      </div>
+      <div id="parse-result"></div>
+
+      <div class="stitle" style="margin-top:20px">Nomi turni personalizzati</div>
+      <div class="set-card" id="turni-names"></div>
+
+      <div class="stitle" style="margin-top:20px">Dati</div>
+      <button class="action-btn outline danger-btn" onclick="resetData()">🗑 Cancella tutti i turni manuali</button>
+      <button class="action-btn outline" onclick="exportData()">📤 Esporta turni (JSON)</button>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <nav class="nav">
+    <button class="nb on" onclick="showView('oggi')" id="nb-oggi"><span class="ic">📋</span><span>Oggi</span></button>
+    <button class="nb" onclick="showView('cal')" id="nb-cal"><span class="ic">📅</span><span>Mese</span></button>
+    <button class="nb" onclick="showView('stats')" id="nb-stats"><span class="ic">📊</span><span>Stats</span></button>
+    <button class="nb" onclick="showView('notifiche')" id="nb-notifiche"><span class="ic">🔔</span><span>Alert</span></button>
+    <button class="nb" onclick="showView('settings')" id="nb-settings"><span class="ic">⚙️</span><span>Impost.</span></button>
+  </nav>
+</div>
+
+<!-- MODAL MODIFICA TURNO -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">Modifica turno</div>
+    <div class="modal-date" id="modal-date">—</div>
+    <div class="turno-opts" id="modal-opts"></div>
+    <button class="modal-cancel" onclick="closeModalDirect()">Annulla</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── DEFINIZIONE TURNI ──
+const TURNI_DEF = {
+  t1:  { n:'Turno 1 – Notte',   short:'Turno 1', time:'01:00–07:00', ic:'🌙', c:'c1', col:'#a78bfa', h:6 },
+  t2:  { n:'Turno 2 – Mattina', short:'Turno 2', time:'07:00–13:00', ic:'☀️', c:'c2', col:'#fbbf24', h:6 },
+  t3:  { n:'Turno 3 – Pomerig.',short:'Turno 3', time:'13:00–19:00', ic:'🌆', c:'c3', col:'#818cf8', h:6 },
+  t4:  { n:'Turno 4 – Sera',    short:'Turno 4', time:'19:00–01:00', ic:'🌃', c:'c4', col:'#fb923c', h:6 },
+  tf:  { n:'Flessibile',        short:'Flex.',   time:'Reperibilità', ic:'📲', c:'cf', col:'#86efac', h:0 },
+  tr:  { n:'Riposo',            short:'Riposo',  time:null,          ic:'🏠', c:'cr', col:'#a8a29e', h:0 },
+  tnl: { n:'Non Lavoro',        short:'NL',      time:'Recupero',    ic:'🌤', c:'cnl',col:'#7dd3fc', h:0 },
+};
+
+// Turni base dal PDF (non modificabili manualmente, solo override)
+const BASE_SCHEDULE = {"2025-04-01":"tr","2025-04-02":"t1","2025-04-03":"t1","2025-04-04":"t1","2025-04-05":"t1","2025-04-06":"tnl","2025-04-07":"tnl","2025-04-08":"t4","2025-04-09":"t4","2025-04-10":"t4","2025-04-11":"t4","2025-04-12":"tr","2025-04-13":"t3","2025-04-14":"t3","2025-04-15":"t3","2025-04-16":"t3","2025-04-17":"tr","2025-04-18":"tf","2025-04-19":"tf","2025-04-20":"tf","2025-04-21":"tf","2025-04-22":"tf","2025-04-23":"tr","2025-04-24":"t2","2025-04-25":"t2","2025-04-26":"t2","2025-04-27":"t2","2025-04-28":"tnl","2025-04-29":"t1","2025-04-30":"t1","2025-05-01":"t1","2025-05-02":"t1","2025-05-03":"tnl","2025-05-04":"tr","2025-05-05":"t4","2025-05-06":"t4","2025-05-07":"t4","2025-05-08":"t4","2025-05-09":"tr","2025-05-10":"t3","2025-05-11":"t3","2025-05-12":"t3","2025-05-13":"t3","2025-05-14":"t3","2025-05-15":"tr","2025-05-16":"tf","2025-05-17":"tf","2025-05-18":"tf","2025-05-19":"tf","2025-05-20":"tr","2025-05-21":"t2","2025-05-22":"t2","2025-05-23":"t2","2025-05-24":"t2","2025-05-25":"tnl","2025-05-26":"tnl","2025-05-27":"t1","2025-05-28":"t1","2025-05-29":"t1","2025-05-30":"t1","2025-05-31":"tr","2025-06-01":"t4","2025-06-02":"t4","2025-06-03":"t4","2025-06-04":"t4","2025-06-05":"t4","2025-06-06":"tr","2025-06-07":"t3","2025-06-08":"t3","2025-06-09":"t3","2025-06-10":"t3","2025-06-11":"tr","2025-06-12":"tf","2025-06-13":"tf","2025-06-14":"tf","2025-06-15":"tf","2025-06-16":"tf","2025-06-17":"tnl","2025-06-18":"t2","2025-06-19":"t2","2025-06-20":"t2","2025-06-21":"t2","2025-06-22":"tr","2025-06-23":"t1","2025-06-24":"t1","2025-06-25":"t1","2025-06-26":"t1","2025-06-27":"tnl","2025-06-28":"tr","2025-06-29":"t4","2025-06-30":"t4","2025-07-01":"t4","2025-07-02":"t4","2025-07-03":"tnl","2025-07-04":"tr","2025-07-05":"t3","2025-07-06":"t3","2025-07-07":"t3","2025-07-08":"t3","2025-07-09":"tr","2025-07-10":"tf","2025-07-11":"tf","2025-07-12":"tf","2025-07-13":"tf","2025-07-14":"tnl","2025-07-15":"t2","2025-07-16":"t2","2025-07-17":"t2","2025-07-18":"t2","2025-07-19":"t2","2025-07-20":"tr","2025-07-21":"t1","2025-07-22":"t1","2025-07-23":"t1","2025-07-24":"t1","2025-07-25":"tr","2025-07-26":"t4","2025-07-27":"t4","2025-07-28":"t4","2025-07-29":"t4","2025-07-30":"t4","2025-07-31":"tr","2025-08-01":"t3","2025-08-02":"t3","2025-08-03":"t3","2025-08-04":"t3","2025-08-05":"tr","2025-08-06":"tf","2025-08-07":"tf","2025-08-08":"tf","2025-08-09":"tf","2025-08-10":"tf","2025-08-11":"tnl","2025-08-12":"t2","2025-08-13":"t2","2025-08-14":"t2","2025-08-15":"t2","2025-08-16":"tr","2025-08-17":"t1","2025-08-18":"t1","2025-08-19":"t1","2025-08-20":"t1","2025-08-21":"tnl","2025-08-22":"tr","2025-08-23":"t4","2025-08-24":"t4","2025-08-25":"t4","2025-08-26":"t4","2025-08-27":"tr","2025-08-28":"t3","2025-08-29":"t3","2025-08-30":"t3","2025-08-31":"t3","2025-09-01":"t3","2025-09-02":"tnl","2025-09-03":"tf","2025-09-04":"tf","2025-09-05":"tf","2025-09-06":"tf","2025-09-07":"tr","2025-09-08":"t2","2025-09-09":"t2","2025-09-10":"t2","2025-09-11":"t2","2025-09-12":"t2","2025-09-13":"tr","2025-09-14":"t1","2025-09-15":"t1","2025-09-16":"t1","2025-09-17":"t1","2025-09-18":"tr","2025-09-19":"t4","2025-09-20":"t4","2025-09-21":"t4","2025-09-22":"t4","2025-09-23":"t4","2025-09-24":"tr","2025-09-25":"t3","2025-09-26":"t3","2025-09-27":"t3","2025-09-28":"t3","2025-09-29":"tnl","2025-09-30":"tf","2025-10-01":"tf","2025-10-02":"tf","2025-10-03":"tf","2025-10-04":"tf","2025-10-05":"tr","2025-10-06":"t2","2025-10-07":"t2","2025-10-08":"t2","2025-10-09":"t2","2025-10-10":"tr","2025-10-11":"t1","2025-10-12":"t1","2025-10-13":"t1","2025-10-14":"t1","2025-10-15":"tnl","2025-10-16":"tr","2025-10-17":"t4","2025-10-18":"t4","2025-10-19":"t4","2025-10-20":"t4","2025-10-21":"tr","2025-10-22":"t3","2025-10-23":"t3","2025-10-24":"t3","2025-10-25":"t3","2025-10-26":"t3","2025-10-27":"tnl","2025-10-28":"tf","2025-10-29":"tf","2025-10-30":"tf","2025-10-31":"tf","2025-11-01":"tr","2025-11-02":"t2","2025-11-03":"t2","2025-11-04":"t2","2025-11-05":"t2","2025-11-06":"t2","2025-11-07":"tr","2025-11-08":"t1","2025-11-09":"t1","2025-11-10":"t1","2025-11-11":"t1","2025-11-12":"tnl","2025-11-13":"tr","2025-11-14":"t4","2025-11-15":"t4","2025-11-16":"t4","2025-11-17":"t4","2025-11-18":"tnl","2025-11-19":"t3","2025-11-20":"t3","2025-11-21":"t3","2025-11-22":"t3","2025-11-23":"tr","2025-11-24":"tf","2025-11-25":"tf","2025-11-26":"tf","2025-11-27":"tf","2025-11-28":"tf","2025-11-29":"tr","2025-11-30":"t2","2025-12-01":"t2","2025-12-02":"t2","2025-12-03":"t2","2025-12-04":"tr","2025-12-05":"t1","2025-12-06":"t1","2025-12-07":"t1","2025-12-08":"t1","2025-12-09":"tnl","2025-12-10":"tr","2025-12-11":"t4","2025-12-12":"t4","2025-12-13":"t4","2025-12-14":"t4","2025-12-15":"tnl","2025-12-16":"t3","2025-12-17":"t3","2025-12-18":"t3","2025-12-19":"t3","2025-12-20":"t3","2025-12-21":"tr","2025-12-22":"tf","2025-12-23":"tf","2025-12-24":"tf","2025-12-25":"tf","2025-12-26":"tr","2025-12-27":"t2","2025-12-28":"t2","2025-12-29":"t2","2025-12-30":"t2","2025-12-31":"tnl","2026-01-01":"tr","2026-01-02":"t1","2026-01-03":"t1","2026-01-04":"t1","2026-01-05":"t1","2026-01-06":"tr","2026-01-07":"t4","2026-01-08":"t4","2026-01-09":"t4","2026-01-10":"t4","2026-01-11":"t4","2026-01-12":"tnl","2026-01-13":"t3","2026-01-14":"t3","2026-01-15":"t3","2026-01-16":"t3","2026-01-17":"tr","2026-01-18":"tf","2026-01-19":"tf","2026-01-20":"tf","2026-01-21":"tf","2026-01-22":"tf","2026-01-23":"tr","2026-01-24":"t2","2026-01-25":"t2","2026-01-26":"t2","2026-01-27":"t2","2026-01-28":"tr","2026-01-29":"t1","2026-01-30":"t1","2026-01-31":"t1","2026-02-01":"t1","2026-02-02":"tnl","2026-02-03":"tr","2026-02-04":"t4","2026-02-05":"t4","2026-02-06":"t4","2026-02-07":"t4","2026-02-08":"tnl","2026-02-09":"tr","2026-02-10":"t3","2026-02-11":"t3","2026-02-12":"t3","2026-02-13":"t3","2026-02-14":"tnl","2026-02-15":"tf","2026-02-16":"tf","2026-02-17":"tf","2026-02-18":"tf","2026-02-19":"tr","2026-02-20":"t2","2026-02-21":"t2","2026-02-22":"t2","2026-02-23":"t2","2026-02-24":"t2","2026-02-25":"tr","2026-02-26":"t1","2026-02-27":"t1","2026-02-28":"t1","2026-03-01":"t1","2026-03-02":"tnl","2026-03-03":"t4","2026-03-04":"t4","2026-03-05":"t4","2026-03-06":"t4","2026-03-07":"t4","2026-03-08":"tr","2026-03-09":"t3","2026-03-10":"t3","2026-03-11":"t3","2026-03-12":"t3","2026-03-13":"tr","2026-03-14":"tf","2026-03-15":"tf","2026-03-16":"tf","2026-03-17":"tf","2026-03-18":"tf","2026-03-19":"tr","2026-03-20":"t2","2026-03-21":"t2","2026-03-22":"t2","2026-03-23":"t2","2026-03-24":"tr","2026-03-25":"t1","2026-03-26":"t1","2026-03-27":"t1","2026-03-28":"t1","2026-03-29":"tnl","2026-03-30":"tnl","2026-03-31":"t4","2026-04-01":"t4","2026-04-02":"t4","2026-04-03":"t4","2026-04-04":"tr","2026-04-05":"t3","2026-04-06":"t3","2026-04-07":"t3","2026-04-08":"t3","2026-04-09":"t3","2026-04-10":"tr","2026-04-11":"tf","2026-04-12":"tf","2026-04-13":"tf","2026-04-14":"tf","2026-04-15":"tr","2026-04-16":"t2","2026-04-17":"t2","2026-04-18":"t2","2026-04-19":"t2","2026-04-20":"t2","2026-04-21":"tnl","2026-04-22":"t1","2026-04-23":"t1","2026-04-24":"t1","2026-04-25":"t1","2026-04-26":"tr","2026-04-27":"t4","2026-04-28":"t4","2026-04-29":"t4","2026-04-30":"t4","2026-05-01":"t4","2026-05-02":"tr","2026-05-03":"t3","2026-05-04":"t3","2026-05-05":"t3","2026-05-06":"t3","2026-05-07":"tr","2026-05-08":"tf","2026-05-09":"tf","2026-05-10":"tf","2026-05-11":"tf","2026-05-12":"tf","2026-05-13":"tr","2026-05-14":"t2","2026-05-15":"t2","2026-05-16":"t2","2026-05-17":"t2","2026-05-18":"tnl","2026-05-19":"t1","2026-05-20":"t1","2026-05-21":"t1","2026-05-22":"t1","2026-05-23":"tnl","2026-05-24":"tr","2026-05-25":"t4","2026-05-26":"t4","2026-05-27":"t4","2026-05-28":"t4","2026-05-29":"tr","2026-05-30":"t3","2026-05-31":"t3","2026-06-01":"t3","2026-06-02":"t3","2026-06-03":"t3","2026-06-04":"tr","2026-06-05":"tf","2026-06-06":"tf","2026-06-07":"tf","2026-06-08":"tf","2026-06-09":"tr","2026-06-10":"t2","2026-06-11":"t2","2026-06-12":"t2","2026-06-13":"t2","2026-06-14":"t2","2026-06-15":"tnl","2026-06-16":"t1","2026-06-17":"t1","2026-06-18":"t1","2026-06-19":"t1","2026-06-20":"tnl","2026-06-21":"tr","2026-06-22":"t4","2026-06-23":"t4","2026-06-24":"t4","2026-06-25":"t4","2026-06-26":"tr","2026-06-27":"t3","2026-06-28":"t3","2026-06-29":"t3","2026-06-30":"t3","2026-07-01":"tr","2026-07-02":"tf","2026-07-03":"tf","2026-07-04":"tf","2026-07-05":"tf","2026-07-06":"tf","2026-07-07":"tnl","2026-07-08":"t2","2026-07-09":"t2","2026-07-10":"t2","2026-07-11":"t2","2026-07-12":"tr","2026-07-13":"t1","2026-07-14":"t1","2026-07-15":"t1","2026-07-16":"t1","2026-07-17":"tnl","2026-07-18":"tr","2026-07-19":"t4","2026-07-20":"t4","2026-07-21":"t4","2026-07-22":"t4","2026-07-23":"tr","2026-07-24":"t3","2026-07-25":"t3","2026-07-26":"t3","2026-07-27":"t3","2026-07-28":"t3","2026-07-29":"tr","2026-07-30":"tf","2026-07-31":"tf","2026-08-01":"tf","2026-08-02":"tf","2026-08-03":"tnl","2026-08-04":"t2","2026-08-05":"t2","2026-08-06":"t2","2026-08-07":"t2","2026-08-08":"tnl","2026-08-09":"tr","2026-08-10":"t1","2026-08-11":"t1","2026-08-12":"t1","2026-08-13":"t1","2026-08-14":"tr","2026-08-15":"t4","2026-08-16":"t4","2026-08-17":"t4","2026-08-18":"t4","2026-08-19":"t4","2026-08-20":"tr","2026-08-21":"t3","2026-08-22":"t3","2026-08-23":"t3","2026-08-24":"t3","2026-08-25":"tr","2026-08-26":"tf","2026-08-27":"tf","2026-08-28":"tf","2026-08-29":"tf","2026-08-30":"tf","2026-08-31":"tnl","2026-09-01":"t2","2026-09-02":"t2","2026-09-03":"t2","2026-09-04":"t2","2026-09-05":"tr","2026-09-06":"t1","2026-09-07":"t1","2026-09-08":"t1","2026-09-09":"t1","2026-09-10":"tnl","2026-09-11":"tr","2026-09-12":"t4","2026-09-13":"t4","2026-09-14":"t4","2026-09-15":"t4","2026-09-16":"tnl","2026-09-17":"tr","2026-09-18":"t3","2026-09-19":"t3","2026-09-20":"t3","2026-09-21":"t3","2026-09-22":"tnl","2026-09-23":"tf","2026-09-24":"tf","2026-09-25":"tf","2026-09-26":"tf","2026-09-27":"tr","2026-09-28":"t2","2026-09-29":"t2","2026-09-30":"t2","2026-10-01":"t2","2026-10-02":"t2","2026-10-03":"tr","2026-10-04":"t1","2026-10-05":"t1","2026-10-06":"t1","2026-10-07":"t1","2026-10-08":"tr","2026-10-09":"t4","2026-10-10":"t4","2026-10-11":"t4","2026-10-12":"t4","2026-10-13":"t4","2026-10-14":"tr","2026-10-15":"t3","2026-10-16":"t3","2026-10-17":"t3","2026-10-18":"t3","2026-10-19":"tnl","2026-10-20":"tf","2026-10-21":"tf","2026-10-22":"tf","2026-10-23":"tf","2026-10-24":"tf","2026-10-25":"tr","2026-10-26":"t2","2026-10-27":"t2","2026-10-28":"t2","2026-10-29":"t2","2026-10-30":"tr","2026-10-31":"t1","2026-11-01":"t1","2026-11-02":"t1","2026-11-03":"t1","2026-11-04":"tnl","2026-11-05":"tr","2026-11-06":"t4","2026-11-07":"t4","2026-11-08":"t4","2026-11-09":"t4","2026-11-10":"tr","2026-11-11":"t3","2026-11-12":"t3","2026-11-13":"t3","2026-11-14":"t3","2026-11-15":"t3","2026-11-16":"tnl","2026-11-17":"tf","2026-11-18":"tf","2026-11-19":"tf","2026-11-20":"tf","2026-11-21":"tr","2026-11-22":"t2","2026-11-23":"t2","2026-11-24":"t2","2026-11-25":"t2","2026-11-26":"t2","2026-11-27":"tr","2026-11-28":"t1","2026-11-29":"t1","2026-11-30":"t1","2026-12-01":"t1","2026-12-02":"tr","2026-12-03":"t4","2026-12-04":"t4","2026-12-05":"t4","2026-12-06":"t4","2026-12-07":"t4","2026-12-08":"tnl","2026-12-09":"t3","2026-12-10":"t3","2026-12-11":"t3","2026-12-12":"t3","2026-12-13":"tr","2026-12-14":"tf","2026-12-15":"tf","2026-12-16":"tf","2026-12-17":"tf","2026-12-18":"tf","2026-12-19":"tr","2026-12-20":"t2","2026-12-21":"t2","2026-12-22":"t2","2026-12-23":"t2","2026-12-24":"tr","2026-12-25":"t1","2026-12-26":"t1","2026-12-27":"t1","2026-12-28":"t1","2026-12-29":"tnl","2026-12-30":"tr","2026-12-31":"t4"};
+
+// ── STATO ──
+const DW=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+let notifOn = localStorage.getItem('nOn')==='1';
+let remM = parseInt(localStorage.getItem('rM')||'60');
+let calOff = 0;
+// Modifiche manuali salvate localmente
+let overrides = JSON.parse(localStorage.getItem('overrides')||'{}');
+// Turni aggiuntivi da PDF caricato dall'utente
+let pdfSchedule = JSON.parse(localStorage.getItem('pdfSchedule')||'{}');
+// Nomi personalizzati
+let customNames = JSON.parse(localStorage.getItem('customNames')||'{}');
+
+function T(id){ const base=TURNI_DEF[id]||TURNI_DEF.tr; const cn=customNames[id]; return cn?{...base,short:cn,n:cn}:base; }
+function getSchedule(ds){ return overrides[ds] || pdfSchedule[ds] || BASE_SCHEDULE[ds]; }
+const iso=d=>d.toISOString().slice(0,10);
+const addD=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r;};
+
+function pill(tid, showEdit, ds){
+  const t=T(tid);
+  const editBtn = showEdit ? `<button class="edit-btn" onclick="openModal('${ds}')" title="Modifica">✏️</button>` : '';
+  return `<div class="pill ${t.c}"><span class="pill-icon">${t.ic}</span><div><div>${t.short}</div>${t.time?`<div class="pill-time">${t.time}</div>`:''}</div></div>${editBtn}`;
+}
+
+function emptyPill(ds, showEdit){
+  const editBtn = showEdit ? `<button class="edit-btn" onclick="openModal('${ds}')" title="Aggiungi">➕</button>` : '';
+  return `<div class="pill cr" style="color:var(--hint)"><span class="pill-icon">—</span><div>Nessun dato</div></div>${editBtn}`;
+}
+
+// ── INIT ──
+function initApp(){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',parseInt(c.dataset.v)===remM));
+  updTog();
+  renderOggi();
+  renderTurniNames();
+}
+
+// ── OGGI ──
+function renderOggi(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const ds=iso(today), tid=getSchedule(ds), t=tid?T(tid):null;
+  const isOvr = overrides[ds] ? ' ✏️' : '';
+  document.getElementById('hdr-sub').textContent = t ? `Oggi: ${t.ic} ${t.short}${isOvr}` : 'Nessun turno oggi';
+  if(!notifOn) document.getElementById('bell-dot').style.display='block';
+
+  let nxt=null;
+  for(let i=1;i<=90;i++){const nd=addD(today,i);const nt=getSchedule(iso(nd));if(nt&&['t1','t2','t3','t4'].includes(nt)){nxt={d:nd,t:T(nt)};break;}}
+
+  document.getElementById('card').innerHTML=`
+    <div class="today-card">
+      <div class="today-badge ${t?t.c:'cr'}">${t?t.ic:'❓'}</div>
+      <div style="flex:1">
+        <div class="today-label">Oggi — ${DW[today.getDay()]} ${today.getDate()} ${MN[today.getMonth()]}</div>
+        <div class="today-name">${t?t.short:'Nessun dato'}</div>
+        ${t&&t.time?`<div class="today-time">${t.time}</div>`:''}
+        ${nxt?`<div class="today-next">Prossimo turno: ${nxt.t.ic} ${nxt.t.short}<br>${DW[nxt.d.getDay()]} ${nxt.d.getDate()} ${MN[nxt.d.getMonth()]}</div>`:''}
+        <button style="margin-top:10px;padding:6px 14px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:var(--font);" onclick="openModal('${ds}')">✏️ Modifica turno di oggi</button>
+      </div>
+    </div>`;
+
+  let h='';
+  for(let i=1;i<=7;i++){
+    const d=addD(today,i), ds2=iso(d), tid2=getSchedule(ds2);
+    const isOvr2 = overrides[ds2] ? ' ✏️' : '';
+    h+=`<div class="srow" style="animation-delay:${i*.04}s">
+      <div class="srow-date"><div class="srow-dow">${DW[d.getDay()]}</div><div class="srow-num">${d.getDate()}</div></div>
+      ${tid2 ? pill(tid2,true,ds2) : emptyPill(ds2,true)}
+    </div>`;
+  }
+  document.getElementById('week7').innerHTML=h;
+}
+
+// ── CALENDARIO ──
+function renderCal(){
+  const now=new Date(), ref=new Date(now.getFullYear(),now.getMonth()+calOff,1);
+  document.getElementById('cal-lbl').textContent=`${MN[ref.getMonth()]} ${ref.getFullYear()}`;
+  const td=iso(new Date()), dim=new Date(ref.getFullYear(),ref.getMonth()+1,0).getDate();
+  let h='';
+  for(let d=1;d<=dim;d++){
+    const dt=new Date(ref.getFullYear(),ref.getMonth(),d), ds=iso(dt), isT=ds===td;
+    const tid=getSchedule(ds);
+    const isOvr = overrides[ds] ? ' ✏️' : '';
+    h+=`<div class="srow" style="animation-delay:${(d-1)*.01}s">
+      <div class="srow-date"><div class="srow-dow">${DW[dt.getDay()]}</div><div class="srow-num${isT?' tn':''}">${d}</div></div>
+      ${tid ? pill(tid,true,ds) : emptyPill(ds,true)}
+    </div>`;
+  }
+  document.getElementById('cal-rows').innerHTML=h;
+}
+function chM(d){calOff=d===0?0:calOff+d;renderCal();}
+
+// ── STATISTICHE ──
+function renderStats(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  document.getElementById('sm').textContent=`${MN[m]} ${y}`;
+  let hrs=0,nt=0,rs=0,fv=0,nl=0, cnt={t1:0,t2:0,t3:0,t4:0,tf:0};
+  const dim=new Date(y,m+1,0).getDate();
+  for(let d=1;d<=dim;d++){
+    const tid=getSchedule(iso(new Date(y,m,d)));
+    if(!tid)continue;
+    if(tid==='tr'){rs++;continue;}
+    if(tid==='tnl'){nl++;continue;}
+    if(tid==='tf'){fv++;cnt.tf=(cnt.tf||0)+1;continue;}
+    cnt[tid]=(cnt[tid]||0)+1;
+    hrs+=TURNI_DEF[tid]?TURNI_DEF[tid].h:0;
+    if(tid==='t1')nt++;
+  }
+  const target=Math.round(dim*6*4/7); // stima ore mensili
+  const pct=Math.min(100,Math.round(hrs/Math.max(target,1)*100));
+  document.getElementById('sh').textContent=hrs;
+  document.getElementById('sn').textContent=`${dim} giorni nel mese`;
+  const c=2*Math.PI*27;
+  document.getElementById('rf').style.strokeDashoffset=c-c*pct/100;
+  document.getElementById('rp').textContent=pct+'%';
+  document.getElementById('sg').innerHTML=[
+    {l:'Turni notte',v:nt,s:'Turno 1'},
+    {l:'Riposi',v:rs,s:'questo mese'},
+    {l:'Non lavoro',v:nl,s:'recuperi'},
+    {l:'Flessibile',v:fv,s:'reperibilità'},
+  ].map(x=>`<div class="sbox"><div class="sbox-l">${x.l}</div><div class="sbox-v">${x.v}</div><div class="sbox-s">${x.s}</div></div>`).join('');
+  const mx=Math.max(1,...['t1','t2','t3','t4'].map(id=>cnt[id]||0));
+  document.getElementById('sb').innerHTML=['t1','t2','t3','t4'].map(id=>{
+    const t=T(id);
+    return `<div class="bar-row2">
+      <div class="bar-lbl"><div class="bar-name">${t.ic} ${t.short}</div><div class="bar-cnt">${cnt[id]||0} turni</div></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round((cnt[id]||0)/mx*100)}%;background:${TURNI_DEF[id].col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL MODIFICA ──
+let modalDs = null;
+function openModal(ds){
+  modalDs = ds;
+  const d = new Date(ds);
+  document.getElementById('modal-date').textContent = `${DW[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}`;
+  const current = getSchedule(ds);
+  const opts = Object.entries(TURNI_DEF).map(([id,t])=>`
+    <div class="turno-opt${current===id?' sel':''}" onclick="applyTurno('${id}')">
+      <span class="opt-ic">${t.ic}</span>
+      <div><div class="opt-name">${T(id).short}</div><div class="opt-time">${t.time||'—'}</div></div>
+    </div>`).join('');
+  const removeBtn = overrides[ds] ? `<div class="turno-opt" onclick="applyTurno('__remove__')" style="grid-column:1/-1;border-color:rgba(239,68,68,.4);color:#f87171"><span class="opt-ic">🗑</span><div><div class="opt-name">Ripristina dal PDF</div><div class="opt-time">Rimuovi modifica manuale</div></div></div>` : '';
+  document.getElementById('modal-opts').innerHTML = opts + removeBtn;
+  document.getElementById('modal').classList.add('on');
+}
+function applyTurno(id){
+  if(!modalDs) return;
+  if(id==='__remove__'){
+    delete overrides[modalDs];
+  } else {
+    overrides[modalDs] = id;
+  }
+  localStorage.setItem('overrides', JSON.stringify(overrides));
+  closeModalDirect();
+  const activeView = document.querySelector('.view.on').id.replace('view-','');
+  if(activeView==='oggi') renderOggi();
+  else if(activeView==='cal') renderCal();
+  toast('✅ Turno aggiornato');
+  document.getElementById('hdr-sub').textContent='';
+  renderOggi();
+}
+function closeModal(e){if(e.target===document.getElementById('modal'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modal').classList.remove('on');modalDs=null;}
+
+// ── NOTIFICHE ──
+function updTog(){document.getElementById('tog').classList.toggle('on',notifOn);document.getElementById('rb').textContent=notifOn?'Riprogramma notifiche':'Attiva notifiche';}
+function pickC(el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');remM=parseInt(el.dataset.v);localStorage.setItem('rM',remM);}
+function togN(){if(notifOn){notifOn=false;localStorage.setItem('nOn','0');updTog();toast('Notifiche disattivate');}else reqN();}
+async function reqN(){
+  if(!('Notification'in window)){toast('Non supportato su questo browser');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){notifOn=true;localStorage.setItem('nOn','1');document.getElementById('bell-dot').style.display='none';updTog();schedAll();toast('✅ Notifiche attivate!');}
+  else toast('Permesso negato — Impostazioni → Safari → Notifiche');
+}
+function schedAll(){
+  if(!notifOn||Notification.permission!=='granted') return;
+  const now=new Date();
+  // Controlla tutti i giorni prossimi 30 giorni
+  for(let i=0;i<30;i++){
+    const d=addD(now,i),ds=iso(d),tid=getSchedule(ds);
+    if(!tid||!['t1','t2','t3','t4'].includes(tid))continue;
+    const t=TURNI_DEF[tid];
+    if(!t.time)continue;
+    const h=parseInt(t.time.split('–')[0].split(':')[0]);
+    const st=new Date(ds+'T'+String(h).padStart(2,'0')+':00:00');
+    const nt2=new Date(st-remM*60000),delay=nt2-now;
+    if(delay>0&&delay<7*24*36e5)setTimeout(()=>{if(notifOn&&Notification.permission==='granted')new Notification(`${t.ic} ${T(tid).short}`,{body:`Inizia alle ${t.time.split('–')[0]} — tra ${remM<60?remM+'min':(remM/60)+'h'}`});},delay);
+  }
+}
+function renderNL(){
+  const now=new Date();
+  const up=[];
+  for(let i=0;i<30;i++){const d=addD(now,i),ds=iso(d),tid=getSchedule(ds);if(tid&&['t1','t2','t3','t4'].includes(tid))up.push([ds,tid]);}
+  document.getElementById('nl').innerHTML=up.length?up.slice(0,8).map(([ds,tid])=>{const t=T(tid),d=new Date(ds);return `<div class="nitem"><div class="ndot" style="background:${TURNI_DEF[tid].col}"></div><div><div class="ntext">${t.ic} ${t.short} — ${DW[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}</div><div class="ntime">${TURNI_DEF[tid].time?'Promemoria '+remM+'min prima delle '+TURNI_DEF[tid].time.split('–')[0]:'Tutto il giorno'}</div></div></div>`;}).join(''):'<div style="font-size:13px;color:var(--muted);padding:8px 0">Nessun turno trovato.</div>';
+}
+
+// ── IMPOSTAZIONI: NOMI TURNI ──
+function renderTurniNames(){
+  document.getElementById('turni-names').innerHTML=Object.entries(TURNI_DEF).map(([id,t])=>`
+    <div class="set-row">
+      <div>
+        <div class="set-label">${t.ic} ${t.n}</div>
+        <div class="set-sub">${t.time||'nessun orario'}</div>
+      </div>
+      <input type="text" placeholder="${t.short}" value="${customNames[id]||''}" oninput="saveCustomName('${id}',this.value)"
+        style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-family:var(--mono);font-size:12px;width:90px;text-align:center;">
+    </div>`).join('');
+}
+function saveCustomName(id,val){if(val.trim()){customNames[id]=val.trim();}else{delete customNames[id];}localStorage.setItem('customNames',JSON.stringify(customNames));}
+
+// ── IMPOSTAZIONI: PDF ──
+function onDrag(e,over){e.preventDefault();document.getElementById('uz').classList.toggle('drag',over);}
+function onDrop(e){e.preventDefault();onDrag(e,false);const f=e.dataTransfer.files[0];if(f)handleFile(f);}
+
+async function handleFile(file){
+  if(!file||file.type!=='application/pdf'){toast('Seleziona un file PDF');return;}
+  const pw=document.getElementById('pw'),pf=document.getElementById('pf'),pl=document.getElementById('pl');
+  pw.style.display='block';
+  setP(pf,10);pl.textContent='Apertura PDF...';
+  try{
+    const buf=await file.arrayBuffer();
+    setP(pf,25);pl.textContent='Lettura pagine...';
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    let allText='';
+    for(let i=1;i<=pdf.numPages;i++){
+      const page=await pdf.getPage(i);
+      const tc=await page.getTextContent();
+      allText+=tc.items.map(it=>it.str).join(' ')+'\n';
+      setP(pf,25+i/pdf.numPages*60);
+    }
+    setP(pf,90);pl.textContent='Analisi turni...';
+    const found=parsePDFText(allText);
+    const n=Object.keys(found).length;
+    if(n>0){
+      Object.assign(pdfSchedule,found);
+      localStorage.setItem('pdfSchedule',JSON.stringify(pdfSchedule));
+      setP(pf,100);pl.textContent=`✅ ${n} turni trovati!`;
+      document.getElementById('parse-result').innerHTML=`<div style="background:rgba(99,241,99,.08);border:1px solid rgba(99,241,99,.2);border-radius:10px;padding:12px;font-size:13px;color:#86efac;margin-bottom:10px">✅ Caricati <strong>${n} turni</strong> dal PDF. I turni precedenti sono stati uniti.</div>`;
+      renderOggi();
+      toast(`${n} turni importati dal PDF!`);
+    }else{
+      setP(pf,100);pl.textContent='⚠️ Nessun turno trovato';
+      document.getElementById('parse-result').innerHTML=`<div style="background:rgba(241,99,99,.08);border:1px solid rgba(241,99,99,.2);border-radius:10px;padding:12px;font-size:13px;color:#f87171;margin-bottom:10px">⚠️ Turni non riconosciuti automaticamente.<br>Formato atteso: <code style="font-family:var(--mono)">01-05-2026 1</code> oppure <code>01/05/2026 R</code></div>`;
+    }
+    setTimeout(()=>{pw.style.display='none';},2000);
+  }catch(err){pl.textContent='❌ Errore: '+err.message;toast('Errore lettura PDF');}
+}
+function setP(el,v){el.style.width=v+'%';}
+
+function parsePDFText(text){
+  const found={};
+  // Mappa codici PDF → id interno
+  const codeMap={'1':'t1','2':'t2','3':'t3','4':'t4','F':'tf','R':'tr','NL':'tnl','r':'tr','f':'tf','nl':'tnl'};
+  const codes=Object.keys(codeMap).join('|');
+  
+  // Pattern principale: data + codice, vari formati
+  const patterns=[
+    // 01-04-2025 1  oppure  01/04/2025 R  oppure  1-4-2025 NL
+    new RegExp(`(\\d{1,2})[\\-\\/\\.](\\d{1,2})[\\-\\/\\.](\\d{2,4})\\s+(${codes})\\b`,'gi'),
+    // 2025-04-01 1  (ISO)
+    new RegExp(`(\\d{4})[\\-](\\d{2})[\\-](\\d{2})\\s+(${codes})\\b`,'gi'),
+    // 01 aprile 2025 R
+    new RegExp(`(\\d{1,2})\\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\\s+(\\d{4})\\s+(${codes})\\b`,'gi'),
+  ];
+  const months={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12};
+  
+  for(const pat of patterns){
+    let m;pat.lastIndex=0;
+    while((m=pat.exec(text))!==null){
+      let d,mo,y,code;
+      if(m[3]&&isNaN(m[2][0])){ // formato con mese testuale
+        d=parseInt(m[1]);mo=months[m[2].toLowerCase().slice(0,3)];y=parseInt(m[3]);code=m[4];
+      } else if(m[1].length===4){ // ISO format
+        y=parseInt(m[1]);mo=parseInt(m[2]);d=parseInt(m[3]);code=m[4];
+      } else {
+        d=parseInt(m[1]);mo=parseInt(m[2]);y=parseInt(m[3]);code=m[4];
+      }
+      if(y<100)y+=2000;
+      if(d&&mo&&y&&code){
+        const ds=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const tid=codeMap[code.toUpperCase()]||codeMap[code];
+        if(tid)found[ds]=tid;
+      }
+    }
+  }
+  
+  // Fallback: cerca sequenze di token nelle righe
+  if(Object.keys(found).length===0){
+    const lines=text.split(/\n|\r/);
+    for(const line of lines){
+      const parts=line.trim().split(/\s+/);
+      // cerca data e poi codice
+      for(let i=0;i<parts.length-1;i++){
+        const dm=parts[i].match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+        if(dm){
+          const code=parts[i+1];
+          const tid=codeMap[code]||codeMap[code.toUpperCase()];
+          if(tid){
+            const d=parseInt(dm[1]),mo=parseInt(dm[2]);
+            const y=dm[3]?parseInt(dm[3]):new Date().getFullYear();
+            const ds=`${y<100?y+2000:y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            found[ds]=tid;
+          }
+        }
+      }
+    }
+  }
+  return found;
+}
+
+// ── DATI ──
+function resetData(){
+  if(!confirm('Sei sicuro? Questo cancella tutte le modifiche manuali ma non i turni dal PDF.'))return;
+  overrides={};localStorage.setItem('overrides','{}');
+  toast('Modifiche manuali cancellate');
+  renderOggi();
+}
+function exportData(){
+  const all={base:BASE_SCHEDULE,pdf:pdfSchedule,overrides};
+  const blob=new Blob([JSON.stringify(all,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='turni-backup.json';a.click();
+}
+
+// ── NAV ──
+function showView(n){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('view-'+n).classList.add('on');
+  const nb=document.getElementById('nb-'+n);if(nb)nb.classList.add('on');
+  document.getElementById('scroll').scrollTop=0;
+  if(n==='cal')renderCal();
+  if(n==='stats')renderStats();
+  if(n==='notifiche')renderNL();
+  if(n==='settings')renderTurniNames();
+}
+
+// ── TOAST ──
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800);}
+
+// ── SERVICE WORKER ──
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+initApp();
+</script>
+</body>
+</html>
